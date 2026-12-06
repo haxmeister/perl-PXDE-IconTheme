@@ -134,24 +134,60 @@ __END__
 
 =head1 NAME
 
-PXDE::IconTheme::Monitor - Handle for watching icon paths
+PXDE::IconTheme::Monitor - Stop or check an icon theme watcher
+
+=head1 SYNOPSIS
+
+    my $watch = $icons->watch(
+        loop => $loop,
+        on_change => sub ($icons) {
+            say 'Icon cache cleared';
+        },
+    );
+
+    say 'Watching' if $watch->active;
+    $watch->cancel;
 
 =head1 DESCRIPTION
 
-Get this handle from C<< $theme->watch(loop => $loop) >>.
-The theme owns it. You can keep the handle if you want to stop it later.
+The watcher uses Linux inotify to notice file changes. It clears the
+resolver's cache so later lookups can see new or removed icons. It
+needs Linux::Event 0.120 or newer and a running event loop.
+
+Get this handle from L<PXDE::IconTheme/watch>. Do not call C<new>
+yourself. The resolver owns the handle. You only need to keep it
+if you want to check or stop the watcher later.
+
+=head1 METHODS
 
 =head2 active
 
-Returns true while the watcher is running.
+    if ($watch->active) {
+        say 'File watching is on';
+    }
+
+Returns true while the watcher is running. It becomes false after
+you stop the watcher, a watch error stops it, or the resolver is
+destroyed. A true value does not mean the event loop is running.
 
 =head2 cancel
 
-Stops the watcher and any pending notice. Safe to call more than once.
+    $watch->cancel;
+
+Stops the watcher and cancels any pending notice. Calling it again
+is safe. You can also stop it with C<< $icons->unwatch >>.
+
+The resolver can still find icons after the watcher stops. If you
+need to watch again, call C<watch> on the resolver to get a new handle.
 
 =head1 SEE ALSO
 
-L<PXDE::IconTheme>
+L<PXDE::IconTheme> explains setup, file change notices, error handling,
+and cache behavior. Other methods in this class are internal.
+
+=head1 AUTHOR
+
+Joshua S. Day.
 
 =head1 LICENSE
 

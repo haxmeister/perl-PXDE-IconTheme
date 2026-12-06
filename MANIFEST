@@ -3,6 +3,7 @@ LICENSE
 MANIFEST
 Makefile.PL
 README.md
+docs/release.md
 docs/specifications.md
 examples/lookup.pl
 examples/themes.pl

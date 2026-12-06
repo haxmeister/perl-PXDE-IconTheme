@@ -23,6 +23,8 @@ jobs:
       - uses: shogo82148/actions-setup-perl@c3e9892cade8a01db1a8498b756f48d6ca98b678 # v1
         with:
           perl-version: ${{ matrix.perl }}
+      - name: Check POD syntax
+        run: podchecker lib/PXDE/IconTheme.pm lib/PXDE/IconTheme/Monitor.pm
       - name: Core-only tests
         run: prove -lr t
       - name: Install optional runtime for integration tests
