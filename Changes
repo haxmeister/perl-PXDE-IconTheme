@@ -1,0 +1,5 @@
+0.001  2026-12-06
+    - Initial Freedesktop icon theme discovery and filename resolution.
+    - Size, scale, format, inheritance and unthemed fallback support.
+    - Positive and negative caches with explicit and optional inotify invalidation.
+    - Isolated tests, examples, POD and distribution checks.

@@ -73,7 +73,8 @@ sub _stamp ($path) {
     return @st ? join(':', @st[0,1,9,10]) : '';
 }
 sub _track ($self, $path) {
-    return if $self->{watched}{$path}++;
+    return if exists $self->{watched}{$path};
+    $self->{watched}{$path} = 1;
     $self->{monitor}->_track($path) if $self->{monitor};
 }
 sub _top ($self, $path) {
@@ -299,3 +300,149 @@ sub unwatch ($self) {
 sub DESTROY ($self) { $self->unwatch }
 
 1;
+
+__END__
+
+=head1 NAME
+
+PXDE::IconTheme - Find icon files in Linux desktop themes
+
+=head1 SYNOPSIS
+
+    use v5.36;
+    use PXDE::IconTheme;
+
+    my $theme = PXDE::IconTheme->new(theme => 'Adwaita');
+    my $file = $theme->lookup('firefox', size => 32);
+    my $hd = $theme->lookup('firefox', size => 32, scale => 2);
+
+    say $file // 'No icon found';
+
+=head1 DESCRIPTION
+
+Find the file for an icon name or an absolute icon path. The library
+does not open images or draw them. It works with no running desktop and
+needs no GUI library. Linux and Perl 5.36 or newer are required.
+
+=head1 METHODS
+
+=head2 new
+
+    my $theme = PXDE::IconTheme->new(
+        theme   => 'Adwaita',
+        formats => ['png', 'svg'],
+    );
+
+C<theme> is the case-sensitive folder name of the theme. It defaults to
+C<hicolor>. C<paths> is an optional array reference of absolute icon
+folders, in search order. It replaces the default list. C<formats> limits
+the file types; the default is PNG, SVG and XPM, in that order.
+
+=head2 default_paths
+
+Returns a list of the default search folders. The old C<$HOME/.icons>
+folder comes first, then C<$XDG_DATA_HOME/icons>, each C<XDG_DATA_DIRS>
+folder with C</icons> added, and C</usr/share/pixmaps>. Empty XDG variables
+use their standard defaults; relative paths are ignored.
+
+=head2 paths, theme
+
+Return the search paths as a list, or the selected theme name.
+
+=head2 themes
+
+Returns sorted theme IDs with readable, usable index files. Hidden
+themes are included; use C<theme_info> to check whether to show them.
+
+=head2 theme_info
+
+    my $info = $theme->theme_info('Adwaita');
+
+Returns a copy of the theme data, or C<undef>. Omit the name to use the
+selected theme. The hash has C<id>, C<name>, C<comment>, C<hidden>,
+C<index> (the filename), C<inherits> (an array reference of parent names),
+and C<directories> (an array reference of hashes with C<dir>, C<size>,
+C<scale>, C<type>, C<min>, C<max> and C<context>).
+
+The first index file in search order controls the whole theme. A broken
+index is ignored as a theme, not replaced with a lower-priority index.
+Bad directory entries are skipped. Missing or circular parents do not
+stop the search.
+
+=head2 lookup
+
+    my $path = $theme->lookup('folder', size => 32, scale => 2);
+    my $png = $theme->lookup('folder', formats => ['png']);
+
+Returns a readable regular file path, or C<undef>. C<size> and C<scale>
+are positive integers and default to 48 and 1. The scale is the screen
+scale, not part of the logical size. A size of 32 at scale 2 means
+64 physical pixels. The format list is a restriction, not a preference
+order; PNG, SVG and XPM keep their standard order.
+
+The selected theme wins even if a parent has a better size. Within
+each theme, exact size and scale matches win, then closest physical
+size. Ties follow index directory order, search path order, and format
+order. Parents are visited in order, then hicolor, then loose icons.
+
+A name is normally a basename with no file extension added by the caller.
+An absolute filename is checked directly, including the format restriction.
+The library accepts mixed-case application IDs. It does not guess generic
+app names or strip extensions from names.
+
+For devices or other icons where generic names are appropriate, use
+C<generic =E<gt> 1>. It tries less specific dash-separated names in each
+theme before moving to its parents. Do not enable this for application
+icons or MIME types unless that is the behavior you want.
+
+=head2 invalidate
+
+Clear all cached theme data, hits and misses. Call after an icon change
+if you need to see it right away. The library also checks the timestamps
+of the top-level icon and known theme folders on lookup, at most once
+every five seconds. There is no periodic timer. Installers should touch
+the top-level theme folder after changes.
+
+=head2 watch
+
+    use Linux::Event::Loop;
+    my $loop = Linux::Event::Loop->new;
+    my $watch = $theme->watch(
+        loop => $loop,
+        on_change => sub ($theme) { say 'Icon cache cleared' },
+    );
+    $loop->run;
+
+Optional: requires Linux::Event 0.120 or newer. Uses inotify to watch
+search paths, theme roots and icon directories visited by lookup,
+including existing ancestors of missing paths. It does not walk entire
+icon collections. It clears the cache after a short batch of events.
+
+C<coalesce> sets the batch time in seconds (default 0.05).
+C<on_change> is optional and receives the theme object after a clear.
+C<on_error> receives the watch handle and an error string; without it,
+errors are thrown. A watch error stops the watcher. Queue overflow
+clears all cached data and checks the watched paths again.
+
+Keep the event loop running to receive changes. The theme owns the
+watch handle. External symlink targets and absolute icon paths outside
+the search paths are not watched. Absolute file lookups are not cached.
+Use C<invalidate> if changes are made outside the watched paths.
+
+=head2 unwatch
+
+Stop watching. You can also call C<cancel> on the watch handle.
+See L<PXDE::IconTheme::Monitor>.
+
+=head1 SEE ALSO
+
+L<https://specifications.freedesktop.org/icon-theme/latest/>,
+L<https://specifications.freedesktop.org/icon-naming/latest/>,
+L<https://specifications.freedesktop.org/basedir/latest/>,
+L<Linux::Event>
+
+=head1 LICENSE
+
+MIT. Copyright 2026 Joshua S. Day.
+
+=cut

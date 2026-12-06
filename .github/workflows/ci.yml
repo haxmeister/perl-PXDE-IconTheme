@@ -1,0 +1,44 @@
+name: CI
+on:
+  push:
+    branches: [main, feature/initial-distribution]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        perl: ['5.36', '5.40', '5.44']
+    name: Perl ${{ matrix.perl }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: shogo82148/actions-setup-perl@c3e9892cade8a01db1a8498b756f48d6ca98b678 # v1
+        with:
+          perl-version: ${{ matrix.perl }}
+      - name: Core-only tests
+        run: prove -lr t
+      - name: Install optional runtime for integration tests
+        run: cpanm --notest 'Linux::Event@0.120'
+      - name: Build and test all features
+        env:
+          PXDE_REQUIRE_ASYNC: 1
+        run: |
+          perl Makefile.PL
+          make test
+      - name: Test distribution and staged installation
+        env:
+          PXDE_REQUIRE_ASYNC: 1
+        run: |
+          make disttest
+          make dist
+          perl tools/check-dist.pl PXDE-IconTheme-0.001.tar.gz
+          make pure_install DESTDIR="$RUNNER_TEMP/pxde-stage"
+          perl tools/check-install.pl "$RUNNER_TEMP/pxde-stage"
