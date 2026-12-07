@@ -7,7 +7,7 @@ use File::Spec;
 use Storable qw(dclone);
 use Time::HiRes qw(clock_gettime CLOCK_MONOTONIC);
 
-our $VERSION = '0.001';
+our $VERSION = '0.002';
 
 sub _absolute ($path) {
     defined($path) && !ref($path) && $path =~ m{\A/} && $path !~ /\0/;

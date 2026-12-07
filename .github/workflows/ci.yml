@@ -41,6 +41,6 @@ jobs:
         run: |
           make disttest
           make dist
-          perl tools/check-dist.pl PXDE-IconTheme-0.001.tar.gz
+          perl tools/check-dist.pl PXDE-IconTheme-0.002.tar.gz
           make pure_install DESTDIR="$RUNNER_TEMP/pxde-stage"
           perl tools/check-install.pl "$RUNNER_TEMP/pxde-stage"

@@ -11,7 +11,7 @@ is(scalar @libraries, 1, 'one installed library');
 unshift @INC, @libraries;
 require PXDE::IconTheme;
 require PXDE::IconTheme::Monitor;
-is($PXDE::IconTheme::VERSION, '0.001', 'installed version');
+is($PXDE::IconTheme::VERSION, '0.002', 'installed version');
 like($INC{'PXDE/IconTheme.pm'}, qr/\A\Q$stage\E\//, 'loaded from staging directory');
 like($INC{'PXDE/IconTheme/Monitor.pm'}, qr/\A\Q$stage\E\//, 'monitor loaded from staging directory');
 my $tmp = tempdir(CLEANUP => 1);

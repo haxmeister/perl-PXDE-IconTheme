@@ -67,6 +67,17 @@ A missing icon returns undef. Your program can show a placeholder
 instead. A path does not guarantee that the image itself is valid, so
 your image loader should still handle errors.
 
+### Find several icons at once
+
+```perl
+my $paths = $icons->lookup_many(['folder', 'utilities-terminal'], size => 32);
+say $paths->{folder} // 'No icon found';
+```
+
+The result maps each requested name to a filename or undef. Batch lookup
+uses temporary directory listings during the call to reduce repeated
+file checks. It follows the same rules as individual lookups.
+
 ### High-DPI screens
 
 ```perl
@@ -283,6 +294,7 @@ You can still look up icons and start a new watcher later.
 | --- | --- |
 | new | Create a resolver |
 | lookup | Find a filename or return undef |
+| lookup_many | Find filenames for several icon names |
 | themes | List installed theme IDs |
 | theme_info | Read a copy of a theme's details, or undef |
 | theme | Get the selected theme ID |
