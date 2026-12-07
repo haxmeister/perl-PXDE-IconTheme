@@ -17,3 +17,4 @@ t/30-monitor.t
 t/lib/Fixture.pm
 tools/check-dist.pl
 tools/check-install.pl
+SECURITY.md

@@ -1,4 +1,4 @@
-0.002  (unreleased)
+0.002  2026-12-06
     - Add lookup_many for faster bulk icon path resolution.
     - Reuse temporary directory listings within one batch without changing lookup precedence.
     - Add batch lookup regression tests.
