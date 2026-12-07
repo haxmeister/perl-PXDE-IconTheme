@@ -67,6 +67,19 @@ my $meta = $theme->theme_info;
 is($meta->{index}, "$system/Current/index.theme", 'metadata source');
 $meta->{name} = 'Changed';
 is($theme->theme_info->{name}, 'Current', 'metadata copy');
+my @names = qw(app vector status physical priority parents last-parent fallback loose missing org.Example.App formats input-mouse-usb);
+push @names, $loose, "$tmp/no.png", '../app';
+my $batch = PXDE::IconTheme->new(theme => 'Current', paths => [$user, $system, $pix]);
+my $single = PXDE::IconTheme->new(theme => 'Current', paths => [$user, $system, $pix]);
+for my $opts ({size => 32}, {size => 53, formats => ['png']}, {size => 32, scale => 2}, {size => 32, generic => 1}) {
+    $batch->invalidate;
+    $single->invalidate;
+    my %expected = map { $_ => scalar $single->lookup($_, %$opts) } @names;
+    is_deeply($batch->lookup_many(\@names, %$opts), \%expected, 'batch matches individual lookup precedence');
+}
+my $late = icon($system, 'Current', '32/apps', 'missing');
+$batch->invalidate;
+is($batch->lookup_many(['missing'], size => 32)->{missing}, $late, 'batch directory listing is not retained');
 # The first index controls all roots, including roots with a different index.
 index_file($user, 'Current', [['64/apps', "Size=64\nType=Fixed"]], 'ParentA');
 $theme->invalidate;

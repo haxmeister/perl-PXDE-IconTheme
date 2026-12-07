@@ -99,6 +99,7 @@ sub invalidate ($self) {
     $self->{results} = {};
     $self->{stamps} = {};
     delete $self->{last_check};
+    %{$self->{batch_dirs}} = () if $self->{batch_dirs};
     return;
 }
 
@@ -216,7 +217,26 @@ sub _chain ($self) {
 }
 sub _in_directory ($self, $dir, $name, $formats) {
     $self->_track($dir);
+    my $names;
+    if (my $batch = $self->{batch_dirs}) {
+        if (!exists $batch->{$dir}) {
+            # A listing is only a negative filter. Keep the normal file
+            # checks for hits and for directories that cannot be read.
+            my $listing;
+            if (opendir(my $dh, $dir)) {
+                local $! = 0;
+                my @files = readdir $dh;
+                $listing = { map { $_ => 1 } @files } unless $!;
+                closedir $dh;
+            } elsif ($!{ENOENT} || $!{ENOTDIR}) {
+                $listing = {};
+            }
+            $batch->{$dir} = $listing;
+        }
+        $names = $batch->{$dir};
+    }
     for my $ext (@$formats) {
+        next if defined($names) && $name !~ /[^\x00-\x7f]/ && !exists $names->{"$name.$ext"};
         my $file = "$dir/$name.$ext";
         return $file if -f $file && -r _;
     }
@@ -288,6 +308,17 @@ sub lookup ($self, $name, %opts) {
     return $self->{results}{$key} = $self->_resolve(\@names, $size, $scale, $formats);
 }
 
+sub lookup_many ($self, $names, %opts) {
+    croak 'lookup_many requires an array reference of icon names'
+        unless ref($names) eq 'ARRAY' && !grep { !defined($_) || ref($_) } @$names;
+    local $self->{batch_dirs} = {};
+    my %result;
+    for my $name (@$names) {
+        $result{$name} = $self->lookup($name, %opts) unless exists $result{$name};
+    }
+    return \%result;
+}
+
 sub watch ($self, %opts) {
     croak 'Already watching' if $self->{monitor};
     require PXDE::IconTheme::Monitor;
@@ -320,6 +351,14 @@ PXDE::IconTheme - Find icon files in Linux desktop themes
     my $hd = $icons->lookup('folder', size => 32, scale => 2);
 
     my $png = $icons->lookup('folder', formats => ['png']);
+
+=head1 BATCH LOOKUP
+
+    my $files = $icons->lookup_many(['folder', 'utilities-terminal'], size => 32);
+
+Returns a hash reference of names to filenames or undef. It uses the same
+options and search order as lookup, and reuses folder listings only during
+this call.
 
 =head1 DESCRIPTION
 
